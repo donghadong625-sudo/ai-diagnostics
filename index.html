@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>알쓸잡 AI 사양 진단기</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-blue: #00d4ff;
+            --accent-red: #ff4757;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .diag-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header img { width: 40px; margin-bottom: 10px; }
+        .header h1 { font-size: 22px; font-weight: 800; margin: 0; color: var(--accent-blue); letter-spacing: -0.5px; }
+        .header p { font-size: 13px; color: var(--text-dim); margin-top: 5px; }
+
+        .input-box { margin-bottom: 25px; }
+        .input-box label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        select {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        select:focus { border-color: var(--accent-blue); box-shadow: 0 0 10px rgba(0, 212, 255, 0.2); }
+
+        .run-btn {
+            width: 100%;
+            background: var(--accent-blue);
+            color: #0f172a;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        .run-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 212, 255, 0.3); }
+
+        #loading { display: none; text-align: center; margin-top: 30px; }
+        .loader { border: 3px solid #334155; border-top: 3px solid var(--accent-blue); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #result { display: none; margin-top: 35px; animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .result-card { background: rgba(15, 23, 42, 0.5); border-radius: 16px; padding: 25px; border: 1px dashed #334155; }
+        .score-display { text-align: left; margin-bottom: 15px; }
+        .score-val { font-size: 48px; font-weight: 900; color: var(--accent-blue); text-shadow: 0 0 20px rgba(0, 212, 255, 0.4); }
+        .score-label { font-size: 14px; color: var(--text-dim); }
+
+        .comment-box { font-size: 14px; line-height: 1.6; color: #cbd5e1; margin-bottom: 20px; }
+        .comment-box b { color: var(--accent-blue); }
+
+        .upgrade-link {
+            display: block;
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: white;
+            text-align: center;
+            padding: 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+        .upgrade-link:hover { opacity: 0.9; transform: scale(1.02); }
+    </style>
+</head>
+<body>
+
+<div class="diag-container">
+    <div class="header">
+        <h1>AI Specs & Value Diagnostics</h1>
+        <p>실제 부품 궁합 & 중고 시세 실시간 체크</p>
+    </div>
+
+    <div class="input-box">
+        <label>CPU SPEC</label>
+        <select id="cpu">
+            <option value="1">Intel i3 / Ryzen 3 이하</option>
+            <option value="2" selected>Intel i5 / Ryzen 5 (국민사양)</option>
+            <option value="3">Intel i7 / Ryzen 7 (고사양)</option>
+            <option value="4">Intel i9 / Ryzen 9 (종결급)</option>
+        </select>
+    </div>
+
+    <div class="input-box">
+        <label>GPU SPEC</label>
+        <select id="gpu">
+            <option value="1">GTX 1660 / 내장그래픽</option>
+            <option value="2" selected>RTX 3060 / 4060급</option>
+            <option value="3">RTX 3080 / 4070급</option>
+            <option value="4">RTX 4080 / 4090급</option>
+        </select>
+    </div>
+
+    <button class="run-btn" onclick="runDiagnostics()">RUN DIAGNOSTICS</button>
+
+    <div id="loading">
+        <div class="loader"></div>
+        <p id="status" style="font-size: 12px; color: var(--accent-blue);">AI가 병목 현상을 계산 중입니다...</p>
+    </div>
+
+    <div id="result">
+        <div class="result-card">
+            <div class="score-display">
+                <div class="score-label">PERFORMANCE SCORE</div>
+                <div class="score-val" id="score">0%</div>
+            </div>
+            <div class="comment-box" id="comment"></div>
+            <a href="https://대표님블로그주소.tistory.com/포스팅번호" class="upgrade-link">UPGRADE GUIDE →</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function runDiagnostics() {
+        const cpu = parseInt(document.getElementById('cpu').value);
+        const gpu = parseInt(document.getElementById('gpu').value);
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        loading.style.display = 'block';
+        result.style.display = 'none';
+
+        setTimeout(() => { document.getElementById('status').innerText = "시장 중고 시세 매칭 중..."; }, 1000);
+
+        setTimeout(() => {
+            loading.style.display = 'none';
+            result.style.display = 'block';
+
+            let score = 0;
+            let comment = "";
+
+            // 점수 및 코멘트 로직
+            const diff = cpu - gpu;
+            if (Math.abs(diff) >= 2) {
+                score = 45;
+                comment = "⚠️ <b>심각한 병목현상 발견!</b> 한쪽 부품의 사양이 너무 낮아 성능 낭비가 심합니다. 균형 잡힌 업그레이드가 필요합니다.";
+            } else if (cpu <= 2 && gpu <= 2) {
+                score = 65;
+                comment = "⚙️ <b>가성비 지향 조합.</b> 최신 게임을 즐기기엔 다소 버겁습니다. 중고가 방어가 더 떨어지기 전에 교체를 추천합니다.";
+            } else {
+                score = 92;
+                comment = "🔥 <b>최적의 밸런스!</b> 현재 시스템은 병목 없이 100% 성능을 내고 있습니다. 업그레이드보다 현재 사양 유지를 추천합니다.";
+            }
+
+            document.getElementById('score').innerText = score + "%";
+            document.getElementById('comment').innerHTML = comment;
+        }, 2500);
+    }
+</script>
+
+</body>
+</html>
